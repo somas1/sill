@@ -29,13 +29,19 @@ export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Develope
 team="${SILL_FORK_TEAM:-227FKZG73J}"
 bundle="${SILL_FORK_BUNDLE:-com.somas1.sill}"
 name="${SILL_FORK_NAME:-Sill Extended}"
-derived=.build/fork-ios
+derived="${SILL_FORK_DERIVED:-.build/fork-ios}"   # the checks point it at a folder of their own
 
+# xcodebuild's own status decides, not the app's folder: after a build that failed, the app of an
+# earlier build is still there (Tests/checks/fork-ios).
+set +e
 xcodebuild -project iOSClient/Sill.xcodeproj -scheme Sill -configuration Debug \
     -destination 'generic/platform=iOS' -derivedDataPath "$derived" -allowProvisioningUpdates \
     DEVELOPMENT_TEAM="$team" PRODUCT_BUNDLE_IDENTIFIER="$bundle" \
     INFOPLIST_KEY_CFBundleDisplayName="$name" ASSETCATALOG_COMPILER_APPICON_NAME=AppIconExtended \
-    build | grep -E '^(error|warning: .*(sign|provision)|\*\* )|: error:' || true
+    build | grep -E '^(error|warning: .*(sign|provision)|\*\* )|: error:'
+built=${PIPESTATUS[0]}
+set -e
+[ "$built" -eq 0 ] || { echo "error: the build failed (xcodebuild exit $built); nothing was installed" >&2; exit 1; }
 
 app="$derived/Build/Products/Debug-iphoneos/Sill.app"
 [ -d "$app" ] || { echo "error: no app at $app; the build failed" >&2; exit 1; }

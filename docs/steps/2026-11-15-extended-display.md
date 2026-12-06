@@ -36,3 +36,7 @@
   the built app's name, identifier and icon. Built here; not installed, the Duo being out of devicectl's reach.
   Fork only, nothing to offer upstream. The Mac's Sill.app keeps its name and identifier (its keychain items and
   grants go by them).
+- **`fork-ios.sh` stops on a failed build (2026-12-06)**: it judged the build by the app's folder, so after a build
+  that failed, the app of an earlier build passed its checks and was installed. xcodebuild's own status decides now.
+  `Tests/checks/fork-ios` (9 of 9; stand-ins for `xcodebuild` and `xcrun`, nothing built or installed) failed on that
+  case first, then passed. `SILL_FORK_DERIVED` names the build folder, for the check.
