@@ -436,6 +436,10 @@ final class StreamClient: ObservableObject {
                                                         now: ProcessInfo.processInfo.systemUptime)
     }
 
+    /// Connect at Launch's session counts from the launch, the person's own act (`connectAtLaunch`): its
+    /// connect is the reconnect machinery's, which would otherwise carry no start at all.
+    func launchIsUse() { personSessionAt = ProcessInfo.processInfo.systemUptime }
+
     /// A session is connected: the automatic reconnect's goes on with the last one's tour decision
     /// (TourPolicy.nextSession), any other decides afresh. Main thread.
     func startTourSession(reconnected: Bool) {
@@ -4062,6 +4066,10 @@ final class StreamClient: ObservableObject {
     /// iPadOS's own Natural Scrolling (`ScrollDirection`). The device's own preference, never sent to
     /// the Mac; read as each scroll begins (`InputOverlayView`, `TrackpadSurface`).
     static let reverseScrollKey = "Sill.reverseScroll"
+    /// This device's switch for Connect at Launch (the fork's; the Settings panel's This iPhone group): off
+    /// unless turned on. While on, a launch connects by itself to the saved Mac used last
+    /// (`SavedMacs.launchMac`, `startRemote`), so an automation that opens the app ends on the Mac's picture.
+    static let connectAtLaunchKey = "Sill.connectAtLaunch"
     static var reverseScrollOn: Bool { UserDefaults.standard.bool(forKey: reverseScrollKey) }
 
     /// This device's switch for Larger Picture (the Settings panel's This iPhone group; issue #58,

@@ -145,6 +145,23 @@ for host in ["fe8-mac.tail1.ts.net", "fe9-mac.local", "fearless.example.net", "f
 for host in ["FE80::1", "fe90::1", "fea0::1", "febf::1", "::ffff:169.254.3.4", "0:0:0:0:0:0:0:1", "::ffff:127.0.0.1", "localhost."] {
     check("non-routable IP spellings stay out of saved addresses: \(host)", !SavedMacs.keepable(host, allowLoopback: false))
 }
+// Connect at Launch (the fork's): the saved Mac a launch dials by itself.
+do {
+    let older = savedMac(61, paired: 1000, last: 5000), newer = savedMac(62, paired: 2000, last: 7000), neverUsed = savedMac(63, paired: 6000)
+    check("launch: the switch off dials nothing", SavedMacs.launchMac([older, newer], on: false) == nil)
+    check("launch: no saved Mac, nothing", SavedMacs.launchMac([], on: true) == nil)
+    check("launch: the Mac used last, whatever the list's order",
+          SavedMacs.launchMac([older, newer], on: true)?.macID == newer.macID && SavedMacs.launchMac([newer, older], on: true)?.macID == newer.macID)
+    check("launch: a Mac never connected counts from its pairing", SavedMacs.launchMac([older, neverUsed], on: true)?.macID == neverUsed.macID
+          && SavedMacs.launchMac([newer, neverUsed], on: true)?.macID == newer.macID)
+    var removed = savedMac(64, paired: 3000, last: 9000); removed.revoked = true
+    var rekeyed = savedMac(65, paired: 3000, last: 9500); rekeyed.newKey = true
+    check("launch: never a Mac that removed this device or answers with another key",
+          SavedMacs.launchMac([older, removed, rekeyed], on: true)?.macID == older.macID && SavedMacs.launchMac([removed, rekeyed], on: true) == nil)
+    let at = Date(timeIntervalSince1970: 8000)
+    check("launch: a session with a Mac makes it the one used last", SavedMacs.launchMac(SavedMacs.used(older.macID, at: at, in: [older, newer]), on: true)?.macID == older.macID
+          && SavedMacs.used("nobody", at: at, in: [older, newer]) == [older, newer])
+}
 check("mapped and expanded loopback allowed for DEBUG",
       SavedMacs.keepable("::ffff:127.0.0.1", allowLoopback: true)
       && SavedMacs.keepable("0:0:0:0:0:0:0:1", allowLoopback: true))

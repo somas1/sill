@@ -5,6 +5,11 @@ WT = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.join(WT, "iOSClient/DiscoveryPolicy.swift"); R = os.path.join(WT, "iOSClient/RemoteDialPolicy.swift")
 S = os.path.join(WT, "iOSClient/SavedMacs.swift")
 M = [
+    (S, "launch: dials with the switch off", "        guard on else { return nil }\n        return list.filter { $0.revoked != true && $0.newKey != true }", "        return list.filter { $0.revoked != true && $0.newKey != true }"),
+    (S, "launch: a Mac that removed this device", "return list.filter { $0.revoked != true && $0.newKey != true }", "return list.filter { $0.newKey != true }"),
+    (S, "launch: a Mac with another key", "return list.filter { $0.revoked != true && $0.newKey != true }", "return list.filter { $0.revoked != true }"),
+    (S, "launch: the Mac used longest ago", ".max { ($0.lastConnectedAt ?? $0.pairedAt) < ($1.lastConnectedAt ?? $1.pairedAt) }", ".min { ($0.lastConnectedAt ?? $0.pairedAt) < ($1.lastConnectedAt ?? $1.pairedAt) }"),
+    (S, "launch: a session does not count as use", "            mac.lastConnectedAt = now\n", ""),
     (D, "remote rows at once", "guard localNetworkDenied || now >= searchingSince + networkFirst else { return [] }", "guard true else { return [] }"),
     (D, "remote rows beside a listed Mac", "return saved.filter { !listedIDs.contains($0.macID) }", "return saved"),
     (D, "no 120 s stop", "guard !listed, now < lostAt + redialWindow else { return (false, nil) }", "guard !listed else { return (false, nil) }"),

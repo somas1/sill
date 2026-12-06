@@ -68,6 +68,7 @@ struct HostSettingsPanel: View {
     /// picture's input view and the on-screen trackpad as each scroll begins (`ScrollDirection`), never
     /// sent.
     @AppStorage(StreamClient.reverseScrollKey) private var reverseScroll = false
+    @AppStorage(StreamClient.connectAtLaunchKey) private var connectAtLaunch = false
     /// This device's switch for Picture in Picture (#291, docs/picture-in-picture-plan.md): off unless turned
     /// on (`PictureInPicturePolicy.defaultOn`), read by PictureInPictureHub, never sent.
     @AppStorage(StreamClient.pictureInPictureKey) private var pictureInPicture = PictureInPicturePolicy.defaultOn
@@ -758,6 +759,14 @@ struct HostSettingsPanel: View {
         }
         .id(Self.reverseScrollRowID)
         Footnote(text: Self.reverseScrollFooter(device: device))
+        // The fork's: a launch connects by itself to the Mac used last (SavedMacs.launchMac).
+        Rows {
+            Toggle(isOn: $connectAtLaunch) {
+                Text("Connect at Launch").foregroundStyle(Palette.text)
+            }
+            .rowFrame()
+        }
+        Footnote(text: "Opening Sill connects to the Mac you used last. Tap another Mac to choose a different one.")
         // How long a thumbnail is held before its window's lights show and it can be dragged (issue #113;
         // Noah, 2026-10-29).
         Rows {

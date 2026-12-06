@@ -305,6 +305,26 @@ extension StreamClient {
             dialSaved(first.macID, why: .launchArgument)
         }
         #endif
+        connectAtLaunch()
+    }
+
+    /// Connect at Launch (`connectAtLaunchKey`, SavedMacs.launchMac): the launch goes after the saved Mac
+    /// used last as the automatic reconnect goes after one it lost: its network row, its Direct row, then
+    /// its saved addresses, with that reconnect's retries and its end (`reconnectIfListed`). A tap on any
+    /// row ends it. The launch is the person's use of the device (DeviceIdlePolicy.sessionStart carries it).
+    private func connectAtLaunch() {
+        guard !connected, connection == nil, remoteDial == nil, reconnect == nil, pairing == .idle,
+              let mac = SavedMacs.launchMac(savedMacs, on: UserDefaults.standard.bool(forKey: Self.connectAtLaunchKey)) else { return }
+        let name = displayName(mac.macID)
+        #if DEBUG
+        print("launch: Connect at Launch is on: connecting to \(name) (\(mac.macID)), the Mac used last")
+        #endif
+        launchIsUse()
+        status = "Connecting to \(name)…"
+        reconnect = lostReconnect(session: nil, saved: mac, name: name, remoteAllowed: true)
+        updateDiscovery()
+        scheduleReconnectRetry()
+        reconnectIfListed()
     }
 
     // MARK: This device's path
@@ -852,8 +872,11 @@ extension StreamClient {
             print("remote: \(displayName(mac.macID)) lists \(mac.addresses.map(\.host)); VPN addresses remembered: \(kept.isEmpty ? "none" : kept.joined(separator: ", "))")
         }
         #endif
-        if mac != savedMacs[i] {
+        // A session with it, at home too, makes it the Mac used last (SavedMacs.launchMac): once a session.
+        let firstOfSession = connectedAt.map { (mac.lastConnectedAt ?? .distantPast) < $0 } ?? false
+        if mac != savedMacs[i] || firstOfSession {
             savedMacs[i] = mac
+            if firstOfSession { savedMacs = SavedMacs.used(info.macID, at: Date(), in: savedMacs) }
             persistSavedMacs()
         }
     }

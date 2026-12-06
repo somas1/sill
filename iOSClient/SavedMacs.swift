@@ -248,6 +248,26 @@ enum SavedMacs {
         (mac.rememberedAddresses ?? []).filter { now - $0.listedAt <= rememberFor }.map(\.address)
     }
 
+    /// Connect at Launch (the fork's switch, `StreamClient.connectAtLaunchKey`, off unless turned on):
+    /// the saved Mac a launch connects to by itself, the one used last (`lastConnectedAt`, or its
+    /// pairing for one never connected). Never one that removed this device or answers with another
+    /// key: those wait for a tap, which asks. None with the switch off or nothing saved.
+    static func launchMac(_ list: [SavedMac], on: Bool) -> SavedMac? {
+        guard on else { return nil }
+        return list.filter { $0.revoked != true && $0.newKey != true }
+            .max { ($0.lastConnectedAt ?? $0.pairedAt) < ($1.lastConnectedAt ?? $1.pairedAt) }
+    }
+
+    /// A session with `macID` is up, at home or away: it is the Mac used last (`launchMac`).
+    static func used(_ macID: String, at now: Date, in list: [SavedMac]) -> [SavedMac] {
+        list.map { mac in
+            guard mac.macID == macID else { return mac }
+            var mac = mac
+            mac.lastConnectedAt = now
+            return mac
+        }
+    }
+
     /// What each row calls its Mac: the saved name, and "Mac mini (2)" for the second one of that
     /// name by pairing date.
     static func displayNames(_ list: [SavedMac]) -> [String: String] {

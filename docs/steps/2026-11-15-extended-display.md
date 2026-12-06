@@ -40,3 +40,17 @@
   that failed, the app of an earlier build passed its checks and was installed. xcodebuild's own status decides now.
   `Tests/checks/fork-ios` (9 of 9; stand-ins for `xcodebuild` and `xcrun`, nothing built or installed) failed on that
   case first, then passed. `SILL_FORK_DERIVED` names the build folder, for the check.
+- **Connect at Launch (2026-12-06; the fork's)**: John wants to plug the phone into a screen and land on the Mac with no
+  taps; iOS cannot open an app when a display connects, so a Shortcuts automation (charger, Bluetooth keyboard, an NFC
+  tag) opens Sill, and Sill must then connect by itself. It dialed no saved Mac at launch (only DEBUG's
+  `-SillDialSaved`). Now the Settings panel's This iPhone group has Connect at Launch (`Sill.connectAtLaunch`, off unless
+  turned on): `startRemote` hands the saved Mac used last (`SavedMacs.launchMac`: by `lastConnectedAt`, else its pairing;
+  never one that removed this device or answers with another key) to the automatic reconnect, as though its session had
+  just been lost (`connectAtLaunch`, `lostReconnect`): its network row, its Direct row, then its saved addresses, that
+  reconnect's retries, and its 120 s end for remote dials. A tap on any row ends it. A verified kind 18 now marks the Mac
+  used at home too, once a session (`SavedMacs.used`; before, only a remote session set `lastConnectedAt`). An external
+  display already takes a live session's picture when it connects (#301's ExternalDisplay), so nothing changed there.
+  Checks: `remote-rules` 255 of 255 (six new, written first and failing to compile before the rule), its five new
+  mutants caught; the iOS app builds for the simulator (Xcode 27.2). **Not run live**: John was streaming from the M6
+  while this was written (the operational rule), and the agents' simulators are not made on this Mac; to try on a
+  device: turn the switch on in a session's Settings, quit Sill, open it.

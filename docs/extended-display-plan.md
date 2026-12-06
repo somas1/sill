@@ -179,3 +179,5 @@ monitors, and offer it back as phase 4's first half.
   The M6's Desktop shows bars at the sides (16:10 on a wider monitor), which part 2 removes. Step 3's sizes still to
   record. Main use, for part 2's design: the car, away from home, so the away quality sets what a monitor-sized
   desktop costs in cellular data.
+- 2026-12-06: Connect at Launch, for a Shortcuts automation that opens Sill when the phone is plugged in: a launch goes
+  after the saved Mac used last through the automatic reconnect. Checked as a rule; not yet tried on a device.
