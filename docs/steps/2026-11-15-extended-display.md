@@ -29,3 +29,10 @@
   then `--virtual-display-selftest` at sizes between 2720 and 3840 finds macOS's real limit and the cap is raised to it.
   Upstream (Saffsanity/sill main) has the same 4096 and no issue for it: one to offer back.
 - **Untested**: a window filling the monitor once the fix is installed, an iPad, AirPlay, glasses.
+- **The fork's iOS app is "Sill Extended" (2026-12-06)**: John wanted to tell the fork's build from the App Store's
+  Sill on his phone. `Scripts/fork-ios.sh [--install DEVICE]` builds it with command-line overrides only (the project
+  untouched): the name under the icon, the amber icon set `AppIconExtended` (design/AppIcon-Extended.svg, the icon's
+  SVG with an amber background and title bar, rendered by Quick Look), John's team and `com.somas1.sill`; it checks
+  the built app's name, identifier and icon. Built here; not installed, the Duo being out of devicectl's reach.
+  Fork only, nothing to offer upstream. The Mac's Sill.app keeps its name and identifier (its keychain items and
+  grants go by them).
