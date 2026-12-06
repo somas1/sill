@@ -274,6 +274,8 @@ extension StreamClient {
     /// pairs at the link's own addresses only, where a confirmed link tries the home rows first
     /// (`confirmPendingLink`); `-SillDialSaved remotely` dials the first saved Mac as Connect
     /// Remotely does (a session that never moves home).
+    private static weak var launchOwner: StreamClient?
+
     func startRemote() {
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "SillForgetMacs") {
@@ -305,15 +307,29 @@ extension StreamClient {
             dialSaved(first.macID, why: .launchArgument)
         }
         #endif
-        connectAtLaunch()
+        // Once a client: its screen appearing again (after a Disconnect, say) is no launch.
+        if !launchConnectRan {
+            launchConnectRan = true
+            connectAtLaunch()
+        }
     }
 
     /// Connect at Launch (`connectAtLaunchKey`, SavedMacs.launchMac): the launch goes after the saved Mac
     /// used last as the automatic reconnect goes after one it lost: its network row, its Direct row, then
     /// its saved addresses, with that reconnect's retries and its end (`reconnectIfListed`). A tap on any
     /// row ends it. The launch is the person's use of the device (DeviceIdlePolicy.sessionStart carries it).
-    private func connectAtLaunch() {
-        guard !connected, connection == nil, remoteDial == nil, reconnect == nil, pairing == .idle,
+    /// Again each time Sill comes forward from the background (`cameForward`): an automation that opens a
+    /// Sill iOS had only suspended is a launch to the person; a reconnect that had stopped trying starts
+    /// afresh then. One client's alone, the first to ask (an iPad's second window dials nothing by itself),
+    /// and never in the DEBUG harness or beside `-SillConnect`, whose runs dial what they name.
+    func connectAtLaunch() {
+        #if DEBUG
+        let d = UserDefaults.standard
+        if mockDiscovery || d.string(forKey: "SillConnect") != nil || d.string(forKey: "SillLayout") != nil { return }
+        #endif
+        if Self.launchOwner == nil { Self.launchOwner = self }
+        guard Self.launchOwner === self,
+              SavedMacs.launchGoes(connected: connected, dialing: connection != nil || remoteDial != nil, pairing: pairing != .idle),
               let mac = SavedMacs.launchMac(savedMacs, on: UserDefaults.standard.bool(forKey: Self.connectAtLaunchKey)) else { return }
         let name = displayName(mac.macID)
         #if DEBUG

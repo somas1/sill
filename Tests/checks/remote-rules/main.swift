@@ -158,6 +158,9 @@ do {
     var rekeyed = savedMac(65, paired: 3000, last: 9500); rekeyed.newKey = true
     check("launch: never a Mac that removed this device or answers with another key",
           SavedMacs.launchMac([older, removed, rekeyed], on: true)?.macID == older.macID && SavedMacs.launchMac([removed, rekeyed], on: true) == nil)
+    check("launch: goes at a launch or a return with nothing under way", SavedMacs.launchGoes(connected: false, dialing: false, pairing: false))
+    check("launch: never over a session, a dial under way or a pairing", !SavedMacs.launchGoes(connected: true, dialing: false, pairing: false)
+          && !SavedMacs.launchGoes(connected: false, dialing: true, pairing: false) && !SavedMacs.launchGoes(connected: false, dialing: false, pairing: true))
     let at = Date(timeIntervalSince1970: 8000)
     check("launch: a session with a Mac makes it the one used last", SavedMacs.launchMac(SavedMacs.used(older.macID, at: at, in: [older, newer]), on: true)?.macID == older.macID
           && SavedMacs.used("nobody", at: at, in: [older, newer]) == [older, newer])

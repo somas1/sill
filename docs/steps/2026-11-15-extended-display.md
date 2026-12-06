@@ -50,7 +50,11 @@
   reconnect's retries, and its 120 s end for remote dials. A tap on any row ends it. A verified kind 18 now marks the Mac
   used at home too, once a session (`SavedMacs.used`; before, only a remote session set `lastConnectedAt`). An external
   display already takes a live session's picture when it connects (#301's ExternalDisplay), so nothing changed there.
-  Checks: `remote-rules` 255 of 255 (six new, written first and failing to compile before the rule), its five new
+  After an independent review (no defect; four gaps): it goes again each time Sill comes forward from the background
+  (`cameForward`; `SavedMacs.launchGoes`: never over a session, a dial under way or a pairing), since an automation
+  mostly opens a Sill iOS had only suspended; once a client at launch (its screen appearing again is no launch); one
+  client's alone, so an iPad's second window dials nothing; never in the DEBUG harness or beside `-SillConnect`.
+  Checks: `remote-rules` 257 of 257 (eight new, written first and failing to compile before each rule), its eight new
   mutants caught; the iOS app builds for the simulator (Xcode 27.2). **Not run live**: John was streaming from the M6
   while this was written (the operational rule), and the agents' simulators are not made on this Mac; to try on a
   device: turn the switch on in a session's Settings, quit Sill, open it.

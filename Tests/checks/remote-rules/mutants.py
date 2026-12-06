@@ -5,6 +5,9 @@ WT = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.join(WT, "iOSClient/DiscoveryPolicy.swift"); R = os.path.join(WT, "iOSClient/RemoteDialPolicy.swift")
 S = os.path.join(WT, "iOSClient/SavedMacs.swift")
 M = [
+    (S, "launch: over a session", "        !connected && !dialing && !pairing", "        !dialing && !pairing"),
+    (S, "launch: over a dial under way", "        !connected && !dialing && !pairing", "        !connected && !pairing"),
+    (S, "launch: over a pairing", "        !connected && !dialing && !pairing", "        !connected && !dialing"),
     (S, "launch: dials with the switch off", "        guard on else { return nil }\n        return list.filter { $0.revoked != true && $0.newKey != true }", "        return list.filter { $0.revoked != true && $0.newKey != true }"),
     (S, "launch: a Mac that removed this device", "return list.filter { $0.revoked != true && $0.newKey != true }", "return list.filter { $0.newKey != true }"),
     (S, "launch: a Mac with another key", "return list.filter { $0.revoked != true && $0.newKey != true }", "return list.filter { $0.revoked != true }"),

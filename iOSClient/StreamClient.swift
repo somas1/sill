@@ -439,6 +439,8 @@ final class StreamClient: ObservableObject {
     /// Connect at Launch's session counts from the launch, the person's own act (`connectAtLaunch`): its
     /// connect is the reconnect machinery's, which would otherwise carry no start at all.
     func launchIsUse() { personSessionAt = ProcessInfo.processInfo.systemUptime }
+    /// `startRemote` ran this client's Connect at Launch: once, whatever makes its screen appear again.
+    var launchConnectRan = false
 
     /// A session is connected: the automatic reconnect's goes on with the last one's tour decision
     /// (TourPolicy.nextSession), any other decides afresh. Main thread.
@@ -1436,6 +1438,7 @@ final class StreamClient: ObservableObject {
             r.lastRowDialAt = nil
             reconnect = r
         }
+        connectAtLaunch()        // Connect at Launch: opened again is a launch to the person
         discoveryChanged()
     }
 

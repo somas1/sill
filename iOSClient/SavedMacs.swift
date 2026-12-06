@@ -258,6 +258,13 @@ enum SavedMacs {
             .max { ($0.lastConnectedAt ?? $0.pairedAt) < ($1.lastConnectedAt ?? $1.pairedAt) }
     }
 
+    /// When Connect at Launch goes after its Mac: at the launch, and each time Sill comes forward again (an
+    /// automation opens a Sill that was only suspended), but never over a session, a dial under way or a
+    /// pairing.
+    static func launchGoes(connected: Bool, dialing: Bool, pairing: Bool) -> Bool {
+        !connected && !dialing && !pairing
+    }
+
     /// A session with `macID` is up, at home or away: it is the Mac used last (`launchMac`).
     static func used(_ macID: String, at now: Date, in list: [SavedMac]) -> [SavedMac] {
         list.map { mac in
