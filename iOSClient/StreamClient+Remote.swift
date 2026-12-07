@@ -338,6 +338,7 @@ extension StreamClient {
         launchIsUse()
         status = "Connecting to \(name)…"
         reconnect = lostReconnect(session: nil, saved: mac, name: name, remoteAllowed: true)
+        reconnect?.fromLaunch = true
         updateDiscovery()
         scheduleReconnectRetry()
         reconnectIfListed()
@@ -553,7 +554,8 @@ extension StreamClient {
                 status = words
             default:
                 r.remoteFailures += 1
-                r.nextRemoteAt = ProcessInfo.processInfo.systemUptime + DiscoveryPolicy.remoteRetryDelay(afterFailures: r.remoteFailures)
+                let now = ProcessInfo.processInfo.systemUptime
+                r.nextRemoteAt = now + DiscoveryPolicy.remoteRetryDelay(afterFailures: r.remoteFailures, lostAt: r.lostAt, now: now, fromLaunch: r.fromLaunch)
                 status = "Reconnecting to \(name) remotely…"
             }
             reconnect = r
@@ -687,7 +689,8 @@ extension StreamClient {
     /// the Mac `networkGrace` ago or more (DiscoveryPolicy.reconnectRow: its row blinks off while its
     /// listener is replaced, and a Mac back at home can show on awdl0 first); then, for a saved
     /// Mac, a remote dial when DiscoveryPolicy.remoteDialDue says so, again after 2, 4, 8, then
-    /// every 10 s, and none 120 s after the loss. A row that appears while an automatic remote dial
+    /// every 10 s, and none 120 s after the loss (a reconnect that Connect at Launch started goes on,
+    /// every 30 s from then: DiscoveryPolicy.remoteDialsStopped). A row that appears while an automatic remote dial
     /// has no window list yet takes over from it; an established remote session is never moved.
     /// Unsaved Macs keep the old rule, by exact Bonjour name: two Macs can share a computer name
     /// ("MacBook Pro" and "MacBook Pro (2)"), and stripping the suffix would rejoin the wrong one.
@@ -811,20 +814,20 @@ extension StreamClient {
         }
         var wake = choice.recheckAt
         if let id = r.macID, r.remoteAllowed, savedMac(id) != nil, !dialingAutomatically {
-            if now >= r.lostAt + DiscoveryPolicy.redialWindow {
+            if DiscoveryPolicy.remoteDialsStopped(lostAt: r.lostAt, now: now, fromLaunch: r.fromLaunch) {
                 r.remoteAllowed = false
                 reconnect = r
                 status = "Stopped trying to reach \(r.name). Tap it to try again."
             } else {
                 let due = DiscoveryPolicy.remoteDialDue(listed: network != nil || direct != nil, lostAt: r.lostAt,
                                                         networkLeftAt: savedSightings.leftAt[id], rememberedDirect: r.rememberedDirect,
-                                                        pathChangedSinceLoss: pathSignature != r.pathAtLoss, now: now)
+                                                        pathChangedSinceLoss: pathSignature != r.pathAtLoss, now: now, fromLaunch: r.fromLaunch)
                 if due.dial, now >= r.nextRemoteAt {
                     dialSaved(id, why: .automatic)
                     return true
                 }
                 let next = due.dial ? r.nextRemoteAt : due.recheckAt
-                wake = [wake, next, r.lostAt + DiscoveryPolicy.redialWindow].compactMap { $0 }.min()
+                wake = [wake, next, r.fromLaunch ? nil : r.lostAt + DiscoveryPolicy.redialWindow].compactMap { $0 }.min()
             }
         }
         if let at = wake {

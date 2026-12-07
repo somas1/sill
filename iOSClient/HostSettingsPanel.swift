@@ -69,6 +69,7 @@ struct HostSettingsPanel: View {
     /// sent.
     @AppStorage(StreamClient.reverseScrollKey) private var reverseScroll = false
     @AppStorage(StreamClient.connectAtLaunchKey) private var connectAtLaunch = false
+    @AppStorage(ExternalDisplay.lastMonitorKey) private var lastMonitor = ""
     /// This device's switch for Picture in Picture (#291, docs/picture-in-picture-plan.md): off unless turned
     /// on (`PictureInPicturePolicy.defaultOn`), read by PictureInPictureHub, never sent.
     @AppStorage(StreamClient.pictureInPictureKey) private var pictureInPicture = PictureInPicturePolicy.defaultOn
@@ -474,6 +475,16 @@ struct HostSettingsPanel: View {
                 .font(.footnote)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
+                .padding(.bottom, lastMonitor.isEmpty ? 12 : 4)
+        }
+        // The last external display as iOS reported it (ExternalDisplay.reading), once one was connected.
+        if !lastMonitor.isEmpty {
+            Text(lastMonitor)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
                 .padding(.bottom, 12)
         }
     }
@@ -766,7 +777,7 @@ struct HostSettingsPanel: View {
             }
             .rowFrame()
         }
-        Footnote(text: "Opening Sill connects to the Mac you used last. Tap another Mac to choose a different one.")
+        Footnote(text: "Opening Sill connects to the Mac you used last, and keeps trying until it does. Tap another Mac to choose a different one.")
         // How long a thumbnail is held before its window's lights show and it can be dragged (issue #113;
         // Noah, 2026-10-29).
         Rows {

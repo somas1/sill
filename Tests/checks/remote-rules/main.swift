@@ -33,6 +33,22 @@ check("dial due: the path changed since the loss: the grace is skipped", due(103
 check("dial due: a network sighting long ago changes nothing", due(103, left: 50).0)
 check("dial due: stops 120 s after the loss", !due(219.9 + 0.2).0 && due(220.1).1 == nil && due(219.9).0)
 check("retry delays 2, 4, 8, then 10 s", (1...6).map { P.remoteRetryDelay(afterFailures: $0) } == [2, 4, 8, 10, 10, 10])
+// A reconnect that Connect at Launch started (2026-12-06): the person opened Sill to reach that Mac, and away
+// from home the VPN or the cellular link can take longer than 120 s to come up, so it never stops by itself.
+func launchDue(_ now: Double, listed: Bool = false) -> (Bool, Double?) {
+    let d = P.remoteDialDue(listed: listed, lostAt: 100, networkLeftAt: nil, rememberedDirect: false, pathChangedSinceLoss: false, now: now, fromLaunch: true)
+    return (d.dial, d.recheckAt)
+}
+check("launch dial: still due 120 s after the launch, and an hour after", launchDue(220.1).0 && launchDue(3700).0)
+check("launch dial: the same wait at the start", launchDue(102.99) == (false, 103) && launchDue(103).0)
+check("launch dial: never while a row lists the Mac", !launchDue(500, listed: true).0)
+check("dials stop: 120 s after a session's loss", !P.remoteDialsStopped(lostAt: 100, now: 219.9, fromLaunch: false) && P.remoteDialsStopped(lostAt: 100, now: 220, fromLaunch: false))
+check("dials stop: never by themselves after a launch", !P.remoteDialsStopped(lostAt: 100, now: 220, fromLaunch: true) && !P.remoteDialsStopped(lostAt: 100, now: 1e6, fromLaunch: true))
+check("launch retry: 2, 4, 8, 10 s inside the 120 s, as any reconnect",
+      (1...5).map { P.remoteRetryDelay(afterFailures: $0, lostAt: 100, now: 150, fromLaunch: true) } == [2, 4, 8, 10, 10])
+check("launch retry: every 30 s from 120 s on", P.remoteRetryDelay(afterFailures: 1, lostAt: 100, now: 220, fromLaunch: true) == 30
+      && P.remoteRetryDelay(afterFailures: 9, lostAt: 100, now: 5000, fromLaunch: true) == 30)
+check("launch retry: a session's reconnect keeps its own delays", P.remoteRetryDelay(afterFailures: 9, lostAt: 100, now: 5000, fromLaunch: false) == 10)
 
 // A saved Mac's sightings by Mac ID, as StreamClient.recomputeMacs keeps them (savedSightings) and
 // reconnectIfListed passes them (review fix, 2026-09-25): the Mac listed at the connect and at one

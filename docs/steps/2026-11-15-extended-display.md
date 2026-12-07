@@ -58,3 +58,16 @@
   mutants caught; the iOS app builds for the simulator (Xcode 27.2). **Not run live**: John was streaming from the M6
   while this was written (the operational rule), and the agents' simulators are not made on this Mac; to try on a
   device: turn the switch on in a session's Settings, quit Sill, open it.
+- 2026-12-06, later: **a launch's reconnect keeps dialing; the monitor's sizes are kept.** John found Connect at Launch
+  working on the Duo ("works, well enough"), and made the Shortcuts automation; the monitor is still to try. Two follow-ups
+  for the car. (1) A reconnect that Connect at Launch started (`Reconnect.fromLaunch`) never stops its remote dials by
+  itself (`DiscoveryPolicy.remoteDialsStopped`): away from home the VPN or the cellular link can take longer than the
+  120 s to come up, and "Stopped trying… Tap it" defeats an automation. From 120 s on it dials every 30 s
+  (`launchRetry`, `remoteRetryDelay(afterFailures:lostAt:now:fromLaunch:)`) instead of every 10. A session lost later
+  keeps the 120 s rule (its reconnect is not from a launch) until Sill comes forward again; a tap, a session, or the
+  Mac's own answer (removed, another key, Remote Access off) ends it as before. The switch's footnote says "and keeps
+  trying until it does". (2) `ExternalDisplay.connected` keeps what iOS reports for the monitor (points, scale, pixels,
+  native scale; `ExternalDisplay.reading`, `Sill.lastMonitor`) and the Settings panel shows it under the version line,
+  selectable, so the plan's part 1 step 3 (a 1080p and a 4K monitor) needs no device console. Checks: `remote-rules`
+  265 of 265 (eight new, failing to compile first), the seven new or changed mutants caught; the fork's app builds for
+  a device. **Not run live** (neither the long wait nor a monitor).

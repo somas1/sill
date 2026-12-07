@@ -211,9 +211,24 @@ final class ExternalDisplay: ObservableObject {
         window.isHidden = false
         self.window = window
         size = scene.screen.bounds.size
+        // What iOS reports for this monitor, kept for the Settings panel's last line: the size rule of
+        // docs/extended-display-plan.md's part 2 needs it for a 1080p and a 4K monitor (part 1, step 3).
+        let reading = Self.reading(points: scene.screen.bounds.size, scale: scene.screen.scale,
+                                   pixels: scene.screen.nativeBounds.size, nativeScale: scene.screen.nativeScale)
+        UserDefaults.standard.set(reading, forKey: Self.lastMonitorKey)
+        print("external: \(reading)")
         keepAwake()
         // After the stream screen has let go of the view (it hosts none while the monitor shows it).
         DispatchQueue.main.async { self.attach() }
+    }
+
+    /// The last external display's reading (`reading`), for the Settings panel.
+    static let lastMonitorKey = "Sill.lastMonitor"
+
+    /// A monitor as iOS reports it: "Monitor: 1920×1080 pt at 2x (3840×2160 px, native 2x)".
+    static func reading(points: CGSize, scale: CGFloat, pixels: CGSize, nativeScale: CGFloat) -> String {
+        func n(_ v: CGFloat) -> String { v == v.rounded() ? String(Int(v)) : String(format: "%.2f", Double(v)) }
+        return "Monitor: \(n(points.width))×\(n(points.height)) pt at \(n(scale))x (\(n(pixels.width))×\(n(pixels.height)) px, native \(n(nativeScale))x)"
     }
 
     #if DEBUG

@@ -837,6 +837,17 @@ enum DiscoveryPolicy {
     static let redialWindow = 120.0
     /// A failed automatic remote dial is tried again after 2, 4, 8, then every 10 s.
     static let remoteRetry: [Double] = [2, 4, 8, 10]
+    /// A reconnect that Connect at Launch started dials every this long once `redialWindow` has passed.
+    static let launchRetry = 30.0
+
+    /// Whether the automatic remote dials of a lost saved Mac have stopped by themselves: `redialWindow`
+    /// after a session's loss, and never for a reconnect that Connect at Launch started (`fromLaunch`,
+    /// 2026-12-06): the person opened Sill to reach that Mac, and away from home the VPN or the cellular
+    /// link can take longer than that to come up. Such a reconnect ends with a session, a tap, or the
+    /// Mac's own answer.
+    static func remoteDialsStopped(lostAt: Double, now: Double, fromLaunch: Bool) -> Bool {
+        !fromLaunch && now >= lostAt + redialWindow
+    }
 
     /// The Remote rows: saved Macs that neither browser lists, in the order given, once the
     /// network has had its `networkFirst` seconds, or at once when Local Network access is denied
@@ -848,15 +859,15 @@ enum DiscoveryPolicy {
     }
 
     /// Whether an automatic remote dial of a lost saved Mac is due now, or when to look again. Never
-    /// while a network or Direct row lists it (the row takes it), never once `redialWindow` has
-    /// passed. Due `remoteWait` after the loss (`directWait`, the wait an automatic reconnect gives
+    /// while a network or Direct row lists it (the row takes it), never once the dials have stopped
+    /// (`remoteDialsStopped`). Due `remoteWait` after the loss (`directWait`, the wait an automatic reconnect gives
     /// a Direct row, for a Mac remembered with Direct Wireless on), and not within `networkGrace` of
     /// the network last listing it, the moment its row went (`NetworkSightings.leftAt`; a Mac the
     /// network listed moments ago is taken to be blinking, not gone) unless this device's path
     /// changed since the loss (it left home, or Wi‑Fi became cellular).
     static func remoteDialDue(listed: Bool, lostAt: Double, networkLeftAt: Double?, rememberedDirect: Bool,
-                              pathChangedSinceLoss: Bool, now: Double) -> (dial: Bool, recheckAt: Double?) {
-        guard !listed, now < lostAt + redialWindow else { return (false, nil) }
+                              pathChangedSinceLoss: Bool, now: Double, fromLaunch: Bool = false) -> (dial: Bool, recheckAt: Double?) {
+        guard !listed, !remoteDialsStopped(lostAt: lostAt, now: now, fromLaunch: fromLaunch) else { return (false, nil) }
         var due = lostAt + (rememberedDirect ? directWait : remoteWait)
         if !pathChangedSinceLoss, let left = networkLeftAt { due = max(due, left + networkGrace) }
         return now >= due ? (true, nil) : (false, due)
@@ -865,6 +876,12 @@ enum DiscoveryPolicy {
     /// The wait before the next automatic remote dial after `failures` failed ones.
     static func remoteRetryDelay(afterFailures failures: Int) -> Double {
         remoteRetry[min(max(failures, 1), remoteRetry.count) - 1]
+    }
+
+    /// The same for a reconnect lost at `lostAt`: one that Connect at Launch started slows to
+    /// `launchRetry` once `redialWindow` has passed, where any other has stopped.
+    static func remoteRetryDelay(afterFailures failures: Int, lostAt: Double, now: Double, fromLaunch: Bool) -> Double {
+        fromLaunch && now >= lostAt + redialWindow ? launchRetry : remoteRetryDelay(afterFailures: failures)
     }
 
     // MARK: Pairing at home (docs/home-pairing-plan.md §7.3–7.5)

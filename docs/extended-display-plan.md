@@ -181,3 +181,6 @@ monitors, and offer it back as phase 4's first half.
   desktop costs in cellular data.
 - 2026-12-06: Connect at Launch, for a Shortcuts automation that opens Sill when the phone is plugged in: a launch goes
   after the saved Mac used last through the automatic reconnect. Checked as a rule; not yet tried on a device.
+- 2026-12-06, later: Connect at Launch tried on the Duo by John and working. A launch's reconnect no longer stops after
+  120 s away from home (every 30 s from then), and the Settings panel's last line shows the last monitor as iOS reported
+  it, for part 1's step 3. Neither tried live yet.

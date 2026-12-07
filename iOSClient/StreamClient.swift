@@ -890,6 +890,9 @@ final class StreamClient: ObservableObject {
         var rememberedDirect: Bool
         var remoteFailures = 0
         var nextRemoteAt = 0.0
+        /// Connect at Launch started it: its remote dials never stop by themselves
+        /// (DiscoveryPolicy.remoteDialsStopped), and slow to one every 30 s after `redialWindow`.
+        var fromLaunch = false
         /// The session ended with goodbye `quit`: a row listed since before `lostAt` is the Mac's
         /// registration that is going, left alone for DiscoveryPolicy.quitWait (`reconnectRow`).
         var afterQuit = false
