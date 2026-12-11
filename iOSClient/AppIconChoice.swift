@@ -167,11 +167,11 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     static let bundledPrimaryIconName = primaryIconName(info: Bundle.main.infoDictionary)
 
     func previewImageName(primary: String?) -> String {
-        self == .original && primary == Self.forkPrimaryIconName ? "AppIconExtendedPreview" : previewImageName
+        self == Self.standard && primary == Self.forkPrimaryIconName ? "AppIconExtendedPreview" : previewImageName
     }
 
     func title(primary: String?) -> String {
-        self == .original && primary == Self.forkPrimaryIconName ? "Sill Extended" : title
+        self == Self.standard && primary == Self.forkPrimaryIconName ? "Sill Extended" : title
     }
 
     func spoken(primary: String?) -> String {
@@ -179,9 +179,12 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     }
 
     static func primaryIconName(info: [String: Any]?) -> String? {
-        let icons = info?["CFBundleIcons"] as? [String: Any]
-        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
-        return primary?["CFBundleIconName"] as? String
+        func name(in key: String) -> String? {
+            let icons = info?[key] as? [String: Any]
+            let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+            return primary?["CFBundleIconName"] as? String
+        }
+        return name(in: "CFBundleIcons") ?? name(in: "CFBundleIcons~ipad")
     }
 
     // MARK: Which icon shows, and what a tap asks of iOS

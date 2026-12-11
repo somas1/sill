@@ -9,8 +9,8 @@
 //   - The words: each title (none a category's word), each credit by its author's login, VoiceOver's, the
 //     categories' words, the group's title, the footnote (the device's word, the way back while a Mac is
 //     connected, never "always"), each tile's hint, the refusal.
-//   - The fork's primary: the bundle's icon name, the amber preview and Sill Extended title and VoiceOver
-//     label for the original, and the footnote's way back.
+//   - The fork's primary: the bundle's icon name with an iPad fallback, and the exact name that gives the
+//     original its amber preview, Sill Extended title and VoiceOver label, and the footnote's way back.
 //   - Which icon shows: no name, each alternate's name, and names this build does not ship (a later icon's, the
 //     primary's own name, an empty one, a raw value, another case): the original for every unknown one.
 //   - What a tap asks: every choice from every name, nothing when that very icon is set, the original clearing
@@ -19,7 +19,7 @@
 //     mutants use): the project's icon names in both configurations (the primary, the alternates exactly), each
 //     icon's document as a resource and no asset catalog icon set of its name, each document's icon.json and
 //     every layer it names, every document in Packaging a choice's, exactly the choices' previews and the fork's
-//     primary preview (288 pixels square, 8 bits a channel), and Sill for Mac's icon the original.
+//     primary preview (288 pixels square, 8 bits a channel, with alpha), and Sill for Mac's icon the original.
 //   swiftc -O iOSClient/AppIconChoice.swift Tests/checks/app-icon/main.swift -o .build/checks/app-icon/check && .build/checks/app-icon/check
 import Foundation
 
@@ -76,27 +76,45 @@ let forkPrimary = "AppIconExtended"
 check("the fork's original has the amber preview", C.original.previewImageName(primary: forkPrimary) == "AppIconExtendedPreview")
 check("the fork's original is titled Sill Extended", C.original.title(primary: forkPrimary) == "Sill Extended")
 check("the fork's original is spoken as Sill Extended icon", C.original.spoken(primary: forkPrimary) == "Sill Extended icon")
-for primary in [forkPrimary, "AppIcon", nil] {
+let otherPrimaries = ["AppIconExtended2", "appiconextended", "AppIconExtende", "Other", ""]
+let standardFootnote = "The icon Sill shows on this iPad’s Home Screen. You can switch back to Original here whenever you’re connected to a Mac."
+let forkFootnote = "The icon Sill shows on this iPad’s Home Screen. You can switch back to Sill Extended here whenever you’re connected to a Mac."
+let primaries: [String?] = [forkPrimary, "AppIcon", nil] + otherPrimaries.map(Optional.some)
+for primary in primaries {
+    let primaryLabel = primary.map { String(reflecting: $0) } ?? "nil"
     for choice in C.allCases where primary != forkPrimary || choice != .original {
-        let context = "\(choice.rawValue) with primary \(primary ?? "nil")"
+        let context = "\(choice.rawValue) with primary \(primaryLabel)"
         check("\(context): the usual preview", choice.previewImageName(primary: primary) == choice.previewImageName)
         check("\(context): the usual title", choice.title(primary: primary) == choice.title)
         check("\(context): the usual VoiceOver label", choice.spoken(primary: primary) == choice.spoken)
     }
+    check("the whole footnote with primary \(primaryLabel)",
+          C.Copy.footnote(device: "iPad", primary: primary) == (primary == forkPrimary ? forkFootnote : standardFootnote))
 }
-check("the fork's footnote names Sill Extended as the way back",
-      C.Copy.footnote(device: "iPad", primary: forkPrimary).contains("switch back to Sill Extended here"))
 
 let primaryInfo: [String: Any] = ["CFBundleIcons": ["CFBundlePrimaryIcon": ["CFBundleIconName": forkPrimary]]]
 check("the bundle's primary icon name comes from CFBundleIcons > CFBundlePrimaryIcon > CFBundleIconName",
       C.primaryIconName(info: primaryInfo) == forkPrimary)
+for name in ["AppIcon", "Other"] {
+    check("the bundle's primary icon name is returned verbatim: \(name)",
+          C.primaryIconName(info: ["CFBundleIcons": ["CFBundlePrimaryIcon": ["CFBundleIconName": name]]]) == name)
+}
 check("an absent Info.plist has no primary icon name", C.primaryIconName(info: nil) == nil)
-check("an absent CFBundleIcons has no primary icon name", C.primaryIconName(info: [:]) == nil)
+check("neither icon dictionary present means no primary icon name", C.primaryIconName(info: [:]) == nil)
 check("an absent CFBundlePrimaryIcon has no primary icon name", C.primaryIconName(info: ["CFBundleIcons": [:]]) == nil)
 check("an absent CFBundleIconName has no primary icon name",
       C.primaryIconName(info: ["CFBundleIcons": ["CFBundlePrimaryIcon": [:]]]) == nil)
 check("a non-string CFBundleIconName has no primary icon name",
       C.primaryIconName(info: ["CFBundleIcons": ["CFBundlePrimaryIcon": ["CFBundleIconName": 42]]]) == nil)
+let ipadIcons = ["CFBundlePrimaryIcon": ["CFBundleIconName": "AppIcon"]]
+check("CFBundleIcons~ipad supplies the primary icon name when it is the only icon dictionary",
+      C.primaryIconName(info: ["CFBundleIcons~ipad": ipadIcons]) == "AppIcon")
+check("CFBundleIcons wins when both icon dictionaries have a primary name",
+      C.primaryIconName(info: primaryInfo.merging(["CFBundleIcons~ipad": ipadIcons]) { current, _ in current }) == forkPrimary)
+check("CFBundleIcons~ipad supplies the primary icon name when CFBundleIcons lacks it",
+      C.primaryIconName(info: ["CFBundleIcons": ["CFBundlePrimaryIcon": [:]], "CFBundleIcons~ipad": ipadIcons]) == "AppIcon")
+check("CFBundleIcons~ipad supplies the primary icon name when the CFBundleIcons name is not a string",
+      C.primaryIconName(info: ["CFBundleIcons": ["CFBundlePrimaryIcon": ["CFBundleIconName": 42]], "CFBundleIcons~ipad": ipadIcons]) == "AppIcon")
 
 // MARK: - The categories
 
@@ -231,13 +249,13 @@ let resourcesPhase: String = {
     return String(pbx[r.upperBound..<e.lowerBound])
 }()
 
-/// A PNG's width, height and bits a channel, from its header (IHDR), or nil.
-func pngHeader(_ p: String) -> (width: Int, height: Int, depth: Int)? {
+/// A PNG's width, height, bits a channel and color type, from its header (IHDR), or nil.
+func pngHeader(_ p: String) -> (width: Int, height: Int, depth: Int, colorType: UInt8)? {
     guard let d = FileManager.default.contents(atPath: path(p)), d.count > 25,
           d.prefix(8) == Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) else { return nil }
     let b = [UInt8](d.prefix(26))
     func be(_ i: Int) -> Int { Int(b[i]) << 24 | Int(b[i + 1]) << 16 | Int(b[i + 2]) << 8 | Int(b[i + 3]) }
-    return (be(16), be(20), Int(b[24]))
+    return (be(16), be(20), Int(b[24]), b[25])
 }
 
 for choice in C.allCases {
@@ -268,6 +286,8 @@ for previewSet in expectedPreviewSets {
     let header = files.first.flatMap { pngHeader("\(set)/\($0)") }
     check("\(set): its picture 288 pixels square (96 pt at 3x), 8 bits a channel",
           header.map { $0.width == 288 && $0.height == 288 && $0.depth == 8 } ?? false)
+    check("\(set): its picture has an alpha channel for transparent corners",
+          header.map { $0.colorType == 4 || $0.colorType == 6 } ?? false)
 }
 let documents = ((try? FileManager.default.contentsOfDirectory(atPath: path("Packaging"))) ?? []).filter { $0.hasSuffix(".icon") }
 check("every Icon Composer document in Packaging is a choice's (\(documents.count) of \(C.allCases.count)), none shipped unseen or left behind",
