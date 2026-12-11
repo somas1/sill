@@ -117,9 +117,10 @@ struct AppIconPicker: View {
     /// One icon: its picture, ringed and checked when it is Sill's icon now, over its word and credit; one
     /// VoiceOver button, selected when it is the one.
     private func tile(_ choice: AppIconChoice, selected: Bool) -> some View {
-        Button { choose(choice) } label: {
+        let primary = AppIconChoice.bundledPrimaryIconName
+        return Button { choose(choice) } label: {
             VStack(spacing: 7) {
-                Image(choice.previewImageName)
+                Image(choice.previewImageName(primary: primary))
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
@@ -142,7 +143,7 @@ struct AppIconPicker: View {
                         }
                     }
                 VStack(spacing: 1) {
-                    Text(choice.title)
+                    Text(choice.title(primary: primary))
                         .font(.footnote.weight(selected ? .semibold : .regular))
                         .foregroundStyle(Palette.text)
                     if let credit = choice.credit {
@@ -161,7 +162,7 @@ struct AppIconPicker: View {
         .disabled(changing)
         // The button is one element already; its words replace what its picture and lines would say (the
         // picture's asset name among them).
-        .accessibilityLabel(choice.spoken)
+        .accessibilityLabel(choice.spoken(primary: primary))
         .accessibilityHint(AppIconChoice.Copy.hint(selected: selected))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

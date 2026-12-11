@@ -95,3 +95,10 @@
   trying" does not cover a row that stays listed past its retry limit. The fork's files are in docs/LAYOUT.md's last
   section. Checks: all 76 pass (650 s), `monitor-viewport` 10 of 10 with its 12 mutants caught; `swift build -c
   release` and the fork's device build (0.7.1) succeed. **Not run live**: no device session and no monitor since the merge.
+- 2026-12-11: **the fork's amber primary in Settings.** When the built Info.plist names `AppIconExtended`, the
+  first tile shows the amber preview and says “Sill Extended” in the picker, VoiceOver and the way back in the
+  footnote. Tapping it from an alternate clears that name and restores the primary. The preview is the original
+  amber PNG resized to 288 × 288, with square, opaque corners. Checks: `app-icon` 477 of 477 (the new calls
+  failed to compile first), 95 of 95 mutants caught, `repo-rules` 13 of 13 and `fork-ios` 9 of 9. The offline
+  device build stopped at Swift package resolution under the worktree-only write restriction. **Not verified**
+  in the signed bundle or live.

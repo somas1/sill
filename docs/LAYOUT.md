@@ -1848,8 +1848,9 @@ Kept in one place so that a merge of upstream's main never conflicts in the para
   name, identifier and icon checked, then `devicectl`'s install when asked. `Tests/checks/fork-ios` runs it against
   stand-ins for `xcodebuild` and `xcrun`.
 - `iOSClient/Assets.xcassets/AppIconExtended.appiconset` — the fork's amber primary icon, from
-  `design/AppIcon-Extended.svg`. Upstream's icon picker (`AppIconChoice`) still draws upstream's original for the
-  primary.
+  `design/AppIcon-Extended.svg`. When the built Info.plist names `AppIconExtended` as the primary, Settings shows
+  `AppIconExtendedPreview.imageset` and calls the tile “Sill Extended” in the picker, VoiceOver and the footnote's
+  way back. Tapping it from an alternate restores the primary with `setAlternateIconName(nil)`.
 - `ExternalDisplay`, `ExternalDisplayAccessory`, `ExternalDisplaySceneDelegate` (`iOSClient/SillAppDelegate.swift`;
   upstream's open #301) — a monitor, glasses or AirPlay on the device: the stream's picture goes to the monitor's
   scene and the device's pane is a plain trackpad, held either way (StreamScreen, PortraitStreamScreen:

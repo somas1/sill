@@ -9,6 +9,8 @@
 //   - The words: each title (none a category's word), each credit by its author's login, VoiceOver's, the
 //     categories' words, the group's title, the footnote (the device's word, the way back while a Mac is
 //     connected, never "always"), each tile's hint, the refusal.
+//   - The fork's primary: the bundle's icon name, the amber preview and Sill Extended title and VoiceOver
+//     label for the original, and the footnote's way back.
 //   - Which icon shows: no name, each alternate's name, and names this build does not ship (a later icon's, the
 //     primary's own name, an empty one, a raw value, another case): the original for every unknown one.
 //   - What a tap asks: every choice from every name, nothing when that very icon is set, the original clearing
@@ -16,8 +18,8 @@
 //   - The wiring, read from the repository (or from the folder given as the first argument, which the
 //     mutants use): the project's icon names in both configurations (the primary, the alternates exactly), each
 //     icon's document as a resource and no asset catalog icon set of its name, each document's icon.json and
-//     every layer it names, every document in Packaging a choice's, each choice's preview (288 pixels square, 8
-//     bits a channel) and no preview of an icon that is not a choice, and Sill for Mac's icon the original.
+//     every layer it names, every document in Packaging a choice's, exactly the choices' previews and the fork's
+//     primary preview (288 pixels square, 8 bits a channel), and Sill for Mac's icon the original.
 //   swiftc -O iOSClient/AppIconChoice.swift Tests/checks/app-icon/main.swift -o .build/checks/app-icon/check && .build/checks/app-icon/check
 import Foundation
 
@@ -67,6 +69,34 @@ check("a choice's id is its raw value (original, community, windowsill, retroBlu
 check("no alternate is named as the primary, so no name means two icons", !C.alternateIconNames.contains(C.standard.iconName))
 check("no two icon names differ only in case (one folder each on a Mac's disk, which ignores case)",
       Set(C.allCases.map { $0.iconName.lowercased() }).count == C.allCases.count)
+
+// MARK: - The fork's primary icon
+
+let forkPrimary = "AppIconExtended"
+check("the fork's original has the amber preview", C.original.previewImageName(primary: forkPrimary) == "AppIconExtendedPreview")
+check("the fork's original is titled Sill Extended", C.original.title(primary: forkPrimary) == "Sill Extended")
+check("the fork's original is spoken as Sill Extended icon", C.original.spoken(primary: forkPrimary) == "Sill Extended icon")
+for primary in [forkPrimary, "AppIcon", nil] {
+    for choice in C.allCases where primary != forkPrimary || choice != .original {
+        let context = "\(choice.rawValue) with primary \(primary ?? "nil")"
+        check("\(context): the usual preview", choice.previewImageName(primary: primary) == choice.previewImageName)
+        check("\(context): the usual title", choice.title(primary: primary) == choice.title)
+        check("\(context): the usual VoiceOver label", choice.spoken(primary: primary) == choice.spoken)
+    }
+}
+check("the fork's footnote names Sill Extended as the way back",
+      C.Copy.footnote(device: "iPad", primary: forkPrimary).contains("switch back to Sill Extended here"))
+
+let primaryInfo: [String: Any] = ["CFBundleIcons": ["CFBundlePrimaryIcon": ["CFBundleIconName": forkPrimary]]]
+check("the bundle's primary icon name comes from CFBundleIcons > CFBundlePrimaryIcon > CFBundleIconName",
+      C.primaryIconName(info: primaryInfo) == forkPrimary)
+check("an absent Info.plist has no primary icon name", C.primaryIconName(info: nil) == nil)
+check("an absent CFBundleIcons has no primary icon name", C.primaryIconName(info: [:]) == nil)
+check("an absent CFBundlePrimaryIcon has no primary icon name", C.primaryIconName(info: ["CFBundleIcons": [:]]) == nil)
+check("an absent CFBundleIconName has no primary icon name",
+      C.primaryIconName(info: ["CFBundleIcons": ["CFBundlePrimaryIcon": [:]]]) == nil)
+check("a non-string CFBundleIconName has no primary icon name",
+      C.primaryIconName(info: ["CFBundleIcons": ["CFBundlePrimaryIcon": ["CFBundleIconName": 42]]]) == nil)
 
 // MARK: - The categories
 
@@ -227,7 +257,10 @@ for choice in C.allCases {
     for image in images {
         check("\(doc): its layer \(image) is in Assets", exists("\(doc)/Assets/\(image)"))
     }
-    let set = "iOSClient/Assets.xcassets/\(choice.previewImageName).imageset"
+}
+let expectedPreviewSets = (C.allCases.map(\.previewImageName) + ["AppIconExtendedPreview"]).map { $0 + ".imageset" }
+for previewSet in expectedPreviewSets {
+    let set = "iOSClient/Assets.xcassets/\(previewSet)"
     let contents = (try? Data(contentsOf: URL(fileURLWithPath: path("\(set)/Contents.json"))))
         .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
     let files = ((contents?["images"] as? [[String: Any]]) ?? []).compactMap { $0["filename"] as? String }
@@ -241,8 +274,8 @@ check("every Icon Composer document in Packaging is a choice's (\(documents.coun
       Set(documents) == Set(C.allCases.map { "\($0.iconName).icon" }))
 let previewSets = ((try? FileManager.default.contentsOfDirectory(atPath: path("iOSClient/Assets.xcassets"))) ?? [])
     .filter { $0.hasPrefix("AppIcon") && $0.hasSuffix(".imageset") }
-check("every icon preview in the asset catalog is a choice's (\(previewSets.count) of \(C.allCases.count))",
-      Set(previewSets) == Set(C.allCases.map { $0.previewImageName + ".imageset" }))
+check("the asset catalog has exactly the choices' previews and the fork's primary preview (\(previewSets.count) of \(expectedPreviewSets.count))",
+      Set(previewSets) == Set(expectedPreviewSets))
 let macInfo = read("Packaging/Info.plist") ?? ""
 check("Sill for Mac's icon is the original (Packaging/Info.plist's CFBundleIconName is AppIcon)",
       macInfo.range(of: "<key>CFBundleIconName</key>\\s*<string>\(C.standard.iconName)</string>", options: .regularExpression) != nil)

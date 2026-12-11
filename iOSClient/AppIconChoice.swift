@@ -159,6 +159,31 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     /// VoiceOver's words for it: "Original icon", "Lifted icon, by grub-basket".
     var spoken: String { "\(title) icon" + (credit.map { ", \($0)" } ?? "") }
 
+    // MARK: The fork's primary icon
+
+    static let forkPrimaryIconName = "AppIconExtended"
+
+    /// The picker and its footnote use the same primary icon from the built bundle.
+    static let bundledPrimaryIconName = primaryIconName(info: Bundle.main.infoDictionary)
+
+    func previewImageName(primary: String?) -> String {
+        self == .original && primary == Self.forkPrimaryIconName ? "AppIconExtendedPreview" : previewImageName
+    }
+
+    func title(primary: String?) -> String {
+        self == .original && primary == Self.forkPrimaryIconName ? "Sill Extended" : title
+    }
+
+    func spoken(primary: String?) -> String {
+        "\(title(primary: primary)) icon" + (credit.map { ", \($0)" } ?? "")
+    }
+
+    static func primaryIconName(info: [String: Any]?) -> String? {
+        let icons = info?["CFBundleIcons"] as? [String: Any]
+        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+        return primary?["CFBundleIconName"] as? String
+    }
+
     // MARK: Which icon shows, and what a tap asks of iOS
 
     /// The choice the Home Screen shows, from iOS's alternate icon name (nil: the primary). A name none of these
@@ -199,8 +224,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
         /// Under the categories: what the choice changes, and the way back, here while a Mac is connected
         /// (Settings is a session's), never "always".
-        static func footnote(device: String) -> String {
-            "The icon Sill shows on this \(device)’s Home Screen. You can switch back to \(AppIconChoice.standard.title) here whenever you’re connected to a Mac."
+        static func footnote(device: String, primary: String? = AppIconChoice.bundledPrimaryIconName) -> String {
+            "The icon Sill shows on this \(device)’s Home Screen. You can switch back to \(AppIconChoice.standard.title(primary: primary)) here whenever you’re connected to a Mac."
         }
 
         /// A tile's hint for VoiceOver: what choosing it does, or that it shows already.
