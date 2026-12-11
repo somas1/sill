@@ -168,6 +168,8 @@ final class ExternalDisplay: ObservableObject {
     static let shared = ExternalDisplay()
     /// The monitor's size in points while its scene is up; nil without one.
     @Published private(set) var size: CGSize?
+    /// The monitor as a viewport gives it to the Mac (MonitorViewport.screen): its own pixels and scale, never a phone's.
+    private(set) var facts: MonitorViewport.Facts?
     private(set) weak var client: StreamClient?
     /// Moves on each `show`, so a window whose picture the monitor gave up draws it again.
     @Published private var shown = 0
@@ -210,6 +212,7 @@ final class ExternalDisplay: ObservableObject {
         window.rootViewController?.view.backgroundColor = .black
         window.isHidden = false
         self.window = window
+        facts = MonitorViewport.screen(pixels: scene.screen.nativeBounds.size, scale: scene.screen.scale)
         size = scene.screen.bounds.size
         // What iOS reports for this monitor, kept for the Settings panel's last line: the size rule of
         // docs/extended-display-plan.md's part 2 needs it for a 1080p and a 4K monitor (part 1, step 3).
@@ -235,6 +238,7 @@ final class ExternalDisplay: ObservableObject {
     /// `-SillExternalDisplay WxH` (StreamScreen): a monitor's size with no scene, so nothing moves.
     func pretend(_ size: CGSize) {
         print("external: pretending a monitor of \(Int(size.width))×\(Int(size.height)) pt")
+        facts = MonitorViewport.screen(pixels: size, scale: 1)
         self.size = size
     }
     #endif
@@ -242,6 +246,7 @@ final class ExternalDisplay: ObservableObject {
     fileprivate func disconnected() {
         client?.homeScene = nil
         window = nil
+        facts = nil
         size = nil
         keepAwake()
     }

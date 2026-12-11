@@ -184,3 +184,8 @@ monitors, and offer it back as phase 4's first half.
 - 2026-12-06, later: Connect at Launch tried on the Duo by John and working. A launch's reconnect no longer stops after
   120 s away from home (every 30 s from then), and the Settings panel's last line shows the last monitor as iOS reported
   it, for part 1's step 3. Neither tried live yet.
+- 2026-12-11: upstream's main (0.7.1) merged. **Part 2 is upstream's Virtual Desktop** (John's decision): the fork
+  builds no Monitor Desktop of its own, and the "Part 2 in this fork" section above is history. What the fork adds is
+  the viewport a monitor gives (`MonitorViewport`), so that desktop is sized to the monitor. Open, to measure on a
+  monitor: upstream's desktop is always 2x (a 1920 × 1080 point monitor gets 3840 × 2160 pixels), which matters away
+  from home; and a desktop already running follows a monitor in place only up to 2048 points a side.

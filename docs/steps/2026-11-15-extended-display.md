@@ -71,3 +71,27 @@
   selectable, so the plan's part 1 step 3 (a 1080p and a 4K monitor) needs no device console. Checks: `remote-rules`
   265 of 265 (eight new, failing to compile first), the seven new or changed mutants caught; the fork's app builds for
   a device. **Not run live** (neither the long wait nor a monitor).
+- 2026-12-11: **upstream's main merged (0.7.1, 7327a7a7); the Virtual Desktop is upstream's.** The fork was 707 commits
+  behind (base aea3547, 2026-11-15): 0.6.2, 0.7.0 and 35 pull requests, among them the Virtual Desktop (a desktop of
+  Sill's own sized to the device's viewport), home pacing, capture restart, privacy mode, Trackpad mode and Settings as
+  a whole-screen pane. John's decision: use upstream's Virtual Desktop; the plan's part 2 ("Monitor Desktop") is not
+  built. Baseline first (75 checks passed at 26da79fc). Conflicts in three device files: HostSettingsPanel (both
+  sides' rows kept), StreamScreen and PortraitStreamScreen (the monitor's black pane, its plain trackpad, the pointer's
+  layout and the label beside upstream's Trackpad mode). New: `MonitorViewport` (pure, `Tests/checks/monitor-viewport`,
+  written first): while a monitor shows the picture the viewport's panel and room are the monitor's size and its
+  screen facts are the monitor's with `phone` false, so the Mac sizes its Virtual Desktop to the monitor's points
+  (`VirtualDesktopSize.device(space:)`) and not pixel for pixel to the iPhone. The statechart's first run found the
+  case with no facts (the device's own, a phone's, would go): a monitor now always has facts. An independent review
+  of the uncommitted merge (another vendor's agent, read-only) found nothing lost or duplicated by the resolutions and
+  Connect at Launch intact; two defects of the resolution, fixed: Trackpad mode's pad hands a Pencil's and a pointer's
+  touches to the input view, which lands them by a picture the device does not show, so the monitor's pane is the
+  plain `Trackpad` as before the merge; and `external.shows(client)` changing now resets the zoom and sends the
+  viewport (a zoom made on the device went with the picture; a screen that lost the monitor kept its size). Left for
+  later, each older than the merge or upstream's limit: no pointer sprite when a session starts with the monitor
+  already showing it (`StreamView.makeUIView` wires it); Settings and the tour speak of the stored touch mode while
+  the monitor forces the pad; a monitor's mode changed in place keeps the first reading; the icon picker draws
+  upstream's original for the fork's amber primary; a running Virtual Desktop follows a monitor in place only inside
+  its backing (4096 × 4096 pixels: up to 2048 points a side at 2x), a larger one at its next make; a launch's "keeps
+  trying" does not cover a row that stays listed past its retry limit. The fork's files are in docs/LAYOUT.md's last
+  section. Checks: all 76 pass (650 s), `monitor-viewport` 10 of 10 with its 12 mutants caught; `swift build -c
+  release` and the fork's device build (0.7.1) succeed. **Not run live**: no device session and no monitor since the merge.
